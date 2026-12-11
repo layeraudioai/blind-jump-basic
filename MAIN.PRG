@@ -1,0 +1,1819 @@
+'==========================================================
+'  BLIND JUMP      SMILEBASIC 4 PORT   V1.0
+'----------------------------------------------------------
+'  AN OPEN SOURCE ACTION ADVENTURE BY EVAN BOWMAN
+'  ORIGINAL ENGINE: C++  (GBA / PSP / DESKTOP)
+'  THIS PORT: SMILEBASIC 4  -  SWITCH / SWITCH 2
+'----------------------------------------------------------
+'  SLOT 0 : THIS FILE   ->  SAVE "MAIN"
+'  SLOT 1 : ASSETS.TXT  ->  SAVE "TXT:ASSETS"
+'  THEN   : RUN   ( SLOT 0 )
+'----------------------------------------------------------
+'  DPAD MOVE   B/X SHOOT   A TALK / DODGE
+'  L MAP       R INVENTORY Y PAUSE
+'==========================================================
+ACLS
+XSCREEN 320,240,2,2
+TSCREEN #TCONSOLE,8,8
+BACKCOLOR RGB(0,0,0)
+SCW=320
+SCH=240
+TW=32
+TH=24
+MW=16
+MH=20
+WW=TW*MW
+WH=TH*MH
+PSP#=1.55
+ESP#=0.80
+BSP#=5.2
+'----------- button bit masks (internal) -----------
+MUP=1
+MDN=2
+MLF=4
+MRT=8
+MAA=16
+MBB=32
+MXX=64
+MYY=128
+MLL=256
+MRR=512
+'----------- data arrays -----------
+DIM MAPP[400]
+DIM TMPP[400]
+DIM FSTK[400]
+DIM SEEN[400]
+DIM EX#[48],EY#[48],EVX#[48],EVY#[48]
+DIM EHP[48],ETP[48],ETM[48],EAN[48],EDR[48]
+DIM BX#[72],BY#[72],BVX#[72],BVY#[72]
+DIM BTP[72],BLF[72]
+DIM IX#[24],IY#[24]
+DIM ITP[24],IFL[24]
+DIM PALC[16]
+DIM ROW$[900]
+DIM TBN$[40],TBW[40],TBH[40],TBR[40]
+DIM DOK[40],DAX[40],DAY[40],DAW[40],DAH[40]
+DIM SDEF[200]
+DIM MMN$[10],MMS$[10]
+DIM INV$[24]
+DIM ITM$[8]
+DIM EFX#[16],EFY#[16],EFT[16]
+DIM MP0$[20],MP1$[20],MP2$[20]
+'----------- scalar state -----------
+ST=0
+LV=0
+SC=0
+PHP=3
+PHM=3
+BOSS=0
+NSPR=30
+NMM=0
+RIDX=0
+NOART=0
+PX#=120.0
+PY#=120.0
+PFX=0
+PAN=0
+PINV=0
+PDG=0
+PDC=0
+PSH=0
+CX#=0.0
+CY#=0.0
+GTX#=0.0
+GTY#=0.0
+BHX#=0.0
+BHY#=0.0
+BHP=0
+BETM=0
+BAN=0
+BGT=0
+MSG$=""
+MSGT=0
+BT=0
+BTN=0
+OLDB=0
+TICK=0
+HUDD=1
+NINV=0
+MAPD=0
+DZ=0
+DATT=0
+DI=0
+DW=0
+DX=0
+DY=0
+SP40$=""
+FOR TK=1 TO 40
+ SP40$=SP40$+" "
+NEXT
+'----------- fixed maps ( '#' = floor, '.' = void ) -----------
+MP0$[0]="................"
+MP0$[1]="................"
+MP0$[2]="....########...."
+MP0$[3]="....########...."
+MP0$[4]="....##....##...."
+MP0$[5]="....##....##...."
+MP0$[6]="....########...."
+MP0$[7]="....########...."
+MP0$[8]=".......##......."
+MP0$[9]=".......##......."
+MP0$[10]="....#######....."
+MP0$[11]="....#######....."
+MP0$[12]="....##...##....."
+MP0$[13]="....##...##....."
+MP0$[14]="....#######....."
+MP0$[15]="....#######....."
+MP0$[16]=".......##......."
+MP0$[17]=".......##......."
+MP0$[18]=".....######....."
+MP0$[19]="................"
+MP1$[0]="................"
+MP1$[1]="................"
+MP1$[2]="................"
+MP1$[3]="................"
+MP1$[4]="................"
+MP1$[5]="....########...."
+MP1$[6]="....#......#...."
+MP1$[7]="....#......#...."
+MP1$[8]="....#......#...."
+MP1$[9]="....########...."
+MP1$[10]="................"
+MP1$[11]="................"
+MP1$[12]="................"
+MP1$[13]="................"
+MP1$[14]="................"
+MP1$[15]="................"
+MP1$[16]="................"
+MP1$[17]="................"
+MP1$[18]="................"
+MP1$[19]="................"
+MP2$[0]="................"
+MP2$[1]="..############.."
+MP2$[2]="..############.."
+MP2$[3]="..##........##.."
+MP2$[4]="..##........##.."
+MP2$[5]="..##........##.."
+MP2$[6]="..##........##.."
+MP2$[7]="..##........##.."
+MP2$[8]="..##........##.."
+MP2$[9]="..##........##.."
+MP2$[10]="..##........##.."
+MP2$[11]="..##........##.."
+MP2$[12]="..##........##.."
+MP2$[13]="..##........##.."
+MP2$[14]="..##........##.."
+MP2$[15]="..##........##.."
+MP2$[16]="..############.."
+MP2$[17]="..############.."
+MP2$[18]="................"
+MP2$[19]="................"
+'----------- item names -----------
+ITM$[0]="HEART"
+ITM$[1]="CREDIT"
+ITM$[2]="ENERGON (+1 MAX HP)"
+ITM$[3]="KEY"
+ITM$[4]="MAP DATA"
+ITM$[5]="NOTEBOOK PAGE"
+'----------- default palette (overridden by ASSETS) -----------
+RESTORE @PALDEF
+FOR TK=0 TO 15
+ READ PC$
+ PALC[TK]=HEXV(PC$)-16777216
+NEXT
+'----------- sprite table -----------
+RESTORE @SPRTAB
+FOR TK=0 TO NSPR-1
+ READ TBN$[TK],TBW[TK],TBH[TK]
+ TBR[TK]=0
+ DOK[TK]=0
+NEXT
+GOSUB @LOADASSETS
+GOSUB @BUILDART
+GOSUB @INITSPR
+GOTO @TITLE
+'==========================================================
+'  ASSET FILE PARSER   ( TXT:ASSETS )
+'==========================================================
+@LOADASSETS
+VAR AS$[]
+ATXT$=LOADV("TXT:ASSETS")
+IF LEN(ATXT$)==0 THEN
+ NOART=1
+ RETURN
+ENDIF
+' count the lines
+NLN=1
+FOR LCF=0 TO LEN(ATXT$)-1
+ IF MID$(ATXT$,LCF,1)==CHR$(10) THEN
+  INC NLN
+ ENDIF
+NEXT
+DIM AS$[NLN]
+LN=0
+CUR$=""
+FOR LCF=0 TO LEN(ATXT$)
+ LCC$=MID$(ATXT$,LCF,1)
+ IF LCC$==CHR$(10) OR LCC$=="" THEN
+  IF LEN(CUR$)>0 THEN
+   IF RIGHT$(CUR$,1)==CHR$(13) THEN
+    CUR$=LEFT$(CUR$,LEN(CUR$)-1)
+   ENDIF
+  ENDIF
+  IF LN<NLN THEN
+   AS$[LN]=CUR$
+   INC LN
+  ENDIF
+  CUR$=""
+ ELSE
+  CUR$=CUR$+LCC$
+ ENDIF
+NEXT
+AI=0
+WHILE AI<LEN(AS$)
+ AL$=AS$[AI]
+ AT$=LEFT$(AL$,3)
+ IF AT$=="PAL" THEN
+  AR$=MID$(AL$,4)
+  PN=VAL(TOK$(AR$,1))
+  IF PN>=0 AND PN<16 THEN
+   PALC[PN]=HEXV(TOK$(AR$,2))-16777216
+  ENDIF
+ ELSEIF AT$=="SPR" THEN
+  AR$=MID$(AL$,4)
+  SN$=TOK$(AR$,1)
+  SXW=VAL(TOK$(AR$,2))
+  SXH=VAL(TOK$(AR$,3))
+  SK=FINDSPR(SN$)
+  IF SK>=0 THEN
+   RST=RIDX
+   FOR SR=1 TO SXH
+    INC AI
+    IF AI<LEN(AS$) AND RIDX<900 THEN
+     ROW$[RIDX]=AS$[AI]
+     INC RIDX
+    ENDIF
+   NEXT
+   TBR[SK]=RST
+   IF SXW>0 THEN
+    TBW[SK]=SXW
+   ENDIF
+   IF SXH>0 THEN
+    TBH[SK]=SXH
+   ENDIF
+   DOK[SK]=1
+  ELSE
+   FOR SR=1 TO SXH
+    INC AI
+   NEXT
+  ENDIF
+ ELSEIF AT$=="MML" THEN
+  AR$=MID$(AL$,4)
+  IF NMM<10 THEN
+   MMN$[NMM]=TOK$(AR$,1)
+   MMS$[NMM]=TOK$(AR$,2)
+   INC NMM
+  ENDIF
+ ENDIF
+ INC AI
+WEND
+RETURN
+'==========================================================
+'  BUILD SPRITE ATLAS  ( GRP2 )
+'==========================================================
+@BUILDART
+GTARGET 2
+GCLS RGB(0,0,0)
+FOR BK=0 TO NSPR-1
+ BAX=(BK MOD 16)*32
+ BAY=FLOOR(BK/16)*32
+ BPW=FLOOR((TBW[BK]+7)/8)*8
+ BPH=FLOOR((TBH[BK]+7)/8)*8
+ DAX[BK]=BAX
+ DAY[BK]=BAY
+ DAW[BK]=BPW
+ DAH[BK]=BPH
+ BOX=FLOOR((BPW-TBW[BK])/2)
+ BOY=FLOOR((BPH-TBH[BK])/2)
+ IF DOK[BK] THEN
+  FOR BR=0 TO TBH[BK]-1
+   BRS$=ROW$[TBR[BK]+BR]
+   FOR BC=0 TO TBW[BK]-1
+    BCH$=MID$(BRS$,BC,1)
+    IF BCH$<>"." AND BCH$<>"" THEN
+     BPI=INSTR("0123456789ABCDEF",BCH$)
+     IF BPI>=0 THEN
+      GPSET BAX+BOX+BC,BAY+BOY+BR,PALC[BPI]
+     ENDIF
+    ENDIF
+   NEXT
+  NEXT
+ ELSE
+  GFILL BAX,BAY,BAX+BPW-1,BAY+BPH-1,PALC[3]
+  GBOX BAX,BAY,BAX+BPW-1,BAY+BPH-1,PALC[5]
+  GFILL BAX+3,BAY+3,BAX+BPW-4,BAY+BPH-4,PALC[4]
+ ENDIF
+NEXT
+RETURN
+'  SPRITE POOL
+'==========================================================
+@INITSPR
+SPCLR
+SPSET 0,0,0,WW,WH,0,1
+SPPAGE 0,1
+SPOFS 0,0,0,4095
+FOR IK=1 TO 190
+ SPSET IK,0,0,8,8,0,0
+ SPPAGE IK,2
+ SDEF[IK]=-1
+NEXT
+RETURN
+'==========================================================
+'  TITLE SCREEN
+'==========================================================
+@TITLE
+CLS
+GTARGET 1
+GCLS RGB(4,5,9)
+GOSUB @HIDEPOOL
+IF NMM>0 THEN
+ BGMPLAY MMS$[0]
+ENDIF
+LOCATE 0,2
+PRINT "    B L I N D   J U M P"
+LOCATE 0,4
+PRINT "  A SMILEBASIC 4 PORT OF THE"
+LOCATE 0,5
+PRINT "  OPEN SOURCE ACTION GAME"
+LOCATE 0,6
+PRINT "  BY EVAN BOWMAN (MIT)"
+LOCATE 0,8
+PRINT "  DPAD MOVE   B/X SHOOT"
+LOCATE 0,9
+PRINT "  A TALK/DODGE  L MAP  R INV"
+IF NOART==1 THEN
+ LOCATE 0,14
+ PRINT "  NOTE: TXT:ASSETS NOT FOUND"
+ LOCATE 0,15
+ PRINT "  USING PLACEHOLDER ART"
+ENDIF
+DI=1
+DW=0
+DX=120
+DY=120
+DATT=0
+DZ=0
+GOSUB @SPUT
+DI=2
+DW=28
+DX=180
+DY=120
+DATT=0
+DZ=0
+GOSUB @SPUT
+TICK=0
+GOTO @TITLEL
+@TITLEL
+GOSUB @RDINPUT
+IF (BTN AND MAA)!=0 THEN GOTO @NEWGAME
+IF TICK MOD 40==0 THEN
+ LOCATE 0,12
+ IF FLOOR(TICK/40) MOD 2==0 THEN
+  PRINT "      PRESS A TO BEGIN     ";
+ ELSE
+  PRINT SP40$;
+ ENDIF
+ENDIF
+' gate pulse
+BGT=(BGT+1) MOD 60
+SPSCALE 2,1.0+0.06*SIN(BGT*0.1047),1.0+0.06*SIN(BGT*0.1047)
+VSYNC 1
+INC TICK
+GOTO @TITLEL
+'==========================================================
+'  NEW GAME / MAIN LOOP
+'==========================================================
+@NEWGAME
+LV=0
+SC=0
+PHP=3
+PHM=3
+NINV=0
+FOR NK=0 TO 23
+ INV$[NK]=""
+NEXT
+GOSUB @LOADLEVEL
+GOTO @LOOP
+@LOOP
+GOSUB @RDINPUT
+IF ST==0 THEN GOSUB @FPLAY
+IF ST==1 THEN GOSUB @FPAUSE
+IF ST==2 THEN GOSUB @FMAP
+IF ST==3 THEN GOSUB @FINV
+IF ST==4 THEN GOSUB @FDEAD
+IF ST==5 THEN GOSUB @FWIN
+VSYNC 1
+GOTO @LOOP
+'==========================================================
+'  INPUT
+'==========================================================
+@RDINPUT
+OLDB=BT
+BT=0
+IF BUTTON(0,#B_LUP) THEN BT=BT OR MUP
+IF BUTTON(0,#B_LDOWN) THEN BT=BT OR MDN
+IF BUTTON(0,#B_LLEFT) THEN BT=BT OR MLF
+IF BUTTON(0,#B_LRIGHT) THEN BT=BT OR MRT
+IF BUTTON(0,#B_RRIGHT) THEN BT=BT OR MAA
+IF BUTTON(0,#B_RDOWN) THEN BT=BT OR MBB
+IF BUTTON(0,#B_RUP) THEN BT=BT OR MXX
+IF BUTTON(0,#B_RLEFT) THEN BT=BT OR MYY
+IF BUTTON(0,#B_L1) THEN BT=BT OR MLL
+IF BUTTON(0,#B_R1) THEN BT=BT OR MRR
+BTN=BT AND (BT XOR OLDB)
+INC TICK
+IF MSGT>0 THEN
+ DEC MSGT
+ IF MSGT==0 THEN
+  MSG$=""
+  HUDD=1
+ ENDIF
+ENDIF
+RETURN
+'==========================================================
+'  PLAY FRAME
+'==========================================================
+@FPLAY
+IF (BTN AND MYY)!=0 THEN
+ ST=1
+ CLS
+ GOSUB @PAUSETXT
+ RETURN
+ENDIF
+IF (BTN AND MLL)!=0 THEN
+ ST=2
+ MAPD=0
+ CLS
+ RETURN
+ENDIF
+IF (BTN AND MRR)!=0 THEN
+ ST=3
+ CLS
+ GOSUB @INVTXT
+ RETURN
+ENDIF
+MVX=0
+MVY=0
+IF (BT AND MLF)!=0 THEN MVX=-1
+IF (BT AND MRT)!=0 THEN MVX=1
+IF (BT AND MUP)!=0 THEN MVY=-1
+IF (BT AND MDN)!=0 THEN MVY=1
+IF MVX!=0 OR MVY!=0 THEN
+ IF MVX!=0 THEN
+  IF MVX<0 THEN
+   PFX=2
+  ELSE
+   PFX=3
+  ENDIF
+ ELSE
+  IF MVY<0 THEN
+   PFX=1
+  ELSE
+   PFX=0
+  ENDIF
+ ENDIF
+ENDIF
+IF PSH>0 THEN DEC PSH
+IF PDC>0 THEN DEC PDC
+IF PDG>0 THEN DEC PDG
+IF PINV>0 THEN DEC PINV
+IF (BTN AND MAA)!=0 AND (MVX!=0 OR MVY!=0) AND PDC==0 THEN
+ PDG=8
+ PDC=30
+ PINV=10
+ BEEP 6,,80
+ENDIF
+IF (BTN AND MAA)!=0 AND MVX==0 AND MVY==0 THEN
+ GOSUB @INTERACT
+ENDIF
+IF (BT AND (MBB OR MXX))!=0 AND PSH==0 THEN
+ GOSUB @SHOOT
+ PSH=7
+ENDIF
+MSP#=PSP#
+IF PDG>0 THEN MSP#=PSP#*3.0
+IF MVX!=0 AND MVY!=0 THEN MSP#=MSP#*0.7071
+IF MVX!=0 THEN
+ NX#=PX#+MVX*MSP#
+ IF BOXOK(NX#,PY#) THEN PX#=NX#
+ENDIF
+IF MVY!=0 THEN
+ NY#=PY#+MVY*MSP#
+ IF BOXOK(PX#,NY#) THEN PY#=NY#
+ENDIF
+IF MVX!=0 OR MVY!=0 THEN
+ INC PAN
+ELSE
+ PAN=0
+ENDIF
+GOSUB @MARKSEEN
+GOSUB @UPDENEMIES
+GOSUB @UPBULLETS
+GOSUB @UPDITEMS
+GOSUB @UPDGATE
+GOSUB @UPDBOSST
+GOSUB @FXUPD
+GOSUB @DRAW
+IF HUDD!=0 THEN GOSUB @HUD
+RETURN
+'==========================================================
+'  SHOOT
+'==========================================================
+@SHOOT
+SBI=-1
+FOR I=0 TO 71
+ IF BLF[I]==0 THEN
+  SBI=I
+  BREAK
+ ENDIF
+NEXT
+IF SBI<0 THEN RETURN
+BLF[SBI]=52
+BTP[SBI]=0
+BX#[SBI]=PX#
+BY#[SBI]=PY#
+BVX#[SBI]=0
+BVY#[SBI]=0
+IF PFX==0 THEN
+ BY#[SBI]=PY#+9
+ BVY#[SBI]=BSP#
+ELSEIF PFX==1 THEN
+ BY#[SBI]=PY#-9
+ BVY#[SBI]=-BSP#
+ELSEIF PFX==2 THEN
+ BX#[SBI]=PX#-9
+ BVX#[SBI]=-BSP#
+ELSE
+ BX#[SBI]=PX#+9
+ BVX#[SBI]=BSP#
+ENDIF
+BEEP 6,400,60
+RETURN
+'==========================================================
+'  TALK / USE GATE
+'==========================================================
+@INTERACT
+DGT#=DIST(PX#,PY#,GTX#,GTY#)
+IF DGT#<22 THEN
+ IF BOSS==1 AND BHP>0 THEN
+  MTMP$="THE GUARDIAN BLOCKS THE GATE"
+  PDC=40
+  GOSUB @SETMSG
+  BEEP 3,,70
+  RETURN
+ ENDIF
+ GOSUB @WARP
+ENDIF
+RETURN
+@SETMSG
+MSG$=MTMP$
+MSGT=140
+HUDD=1
+RETURN
+@WARP
+BEEP 40,,90
+LV=LV+1
+IF LV>29 THEN
+ ST=5
+ GOSUB @HIDEPOOL
+ CLS
+ GTARGET 1
+ GCLS RGB(4,5,9)
+ GOSUB @WINTXT
+ RETURN
+ENDIF
+GOSUB @LOADLEVEL
+RETURN
+'==========================================================
+'  LEVEL LOAD
+'==========================================================
+@LOADLEVEL
+ST=0
+MSG$=""
+MSGT=0
+HUDD=1
+BHP=0
+GOSUB @GENMAP
+GOSUB @DRAWLEVEL
+GOSUB @PLACE
+CX#=PX#-SCW/2
+CY#=PY#-SCH/2
+GOSUB @CAMERA
+IF BOSS==1 THEN
+ ZNI=5
+ MTMP$="DEFEAT THE GUARDIAN"
+ GOSUB @SETMSG
+ELSE
+ ZNI=1
+ IF LV>16 THEN ZNI=2
+ IF LV>23 THEN ZNI=3
+ENDIF
+IF NMM>0 THEN
+ IF ZNI>NMM-1 THEN ZNI=NMM-1
+ IF MMS$[ZNI]!="" THEN BGMPLAY MMS$[ZNI]
+ENDIF
+RETURN
+'==========================================================
+'  MAP GENERATION
+'==========================================================
+@GENMAP
+FOR I=0 TO 399
+ MAPP[I]=0
+ SEEN[I]=0
+ TMPP[I]=0
+NEXT
+BOSS=0
+IF LV==0 THEN
+ MAPIX=0
+ GOSUB @MAPFIX
+ELSEIF LV==9 THEN
+ MAPIX=1
+ GOSUB @MAPFIX
+ELSEIF ISBOSS(LV) THEN
+ BOSS=1
+ MAPIX=2
+ GOSUB @MAPFIX
+ELSE
+ GOSUB @MAPGEN
+ENDIF
+RETURN
+@MAPFIX
+FOR MY=0 TO MH-1
+ IF MAPIX==0 THEN MRS$=MP0$[MY]
+ IF MAPIX==1 THEN MRS$=MP1$[MY]
+ IF MAPIX==2 THEN MRS$=MP2$[MY]
+ FOR MX=0 TO MW-1
+  MC$=MID$(MRS$,MX,1)
+  IF MC$=="." OR MC$=="" THEN
+   MAPP[MY*MW+MX]=0
+  ELSE
+   MAPP[MY*MW+MX]=1
+  ENDIF
+ NEXT
+NEXT
+' decorate the fixed maps a little
+FOR I=0 TO 399
+ IF MAPP[I]!=0 THEN
+  IF RND(7)==0 THEN MAPP[I]=2
+  IF RND(23)==0 THEN MAPP[I]=3
+ ENDIF
+NEXT
+RETURN
+@MAPGEN
+SMALL=0
+IF LV<4 THEN SMALL=1
+IF RND(100)<20 THEN SMALL=1
+MRTY=0
+@MAPGEN2
+INC MRTY
+REPEAT
+ FOR MY=0 TO MH-1
+  FOR MX=0 TO MW-1
+   IF SMALL==1 AND (MX<2 OR MX>MW-3 OR MY<3 OR MY>MH-4) THEN
+    MAPP[MY*MW+MX]=0
+   ELSE
+    MAPP[MY*MW+MX]=RND(2)
+   ENDIF
+  NEXT
+ NEXT
+ FOR IT=1 TO 2
+  FOR MY=0 TO MH-1
+   FOR MX=0 TO MW-1
+    CN=0
+    FOR DYS=-1 TO 1
+     FOR DXS=-1 TO 1
+      IF DXS!=0 OR DYS!=0 THEN
+       NXX=MX+DXS
+       NYY=MY+DYS
+       IF NXX<0 OR NXX>MW-1 OR NYY<0 OR NYY>MH-1 THEN
+        CN=CN+1
+       ELSEIF MAPP[NYY*MW+NXX]==0 THEN
+        CN=CN+1
+       ENDIF
+      ENDIF
+     NEXT
+    NEXT
+    IF MAPP[MY*MW+MX]==0 THEN
+     IF CN<5 THEN
+      TMPP[MY*MW+MX]=1
+     ELSE
+      TMPP[MY*MW+MX]=0
+     ENDIF
+    ELSE
+     IF CN>4 THEN
+      TMPP[MY*MW+MX]=0
+     ELSE
+      TMPP[MY*MW+MX]=1
+     ENDIF
+    ENDIF
+   NEXT
+  NEXT
+  FOR I=0 TO 399
+   MAPP[I]=TMPP[I]
+  NEXT
+ NEXT
+ FOR MX=0 TO MW-1
+  MAPP[MX]=0
+  MAPP[(MH-1)*MW+MX]=0
+ NEXT
+ FOR MY=0 TO MH-1
+  MAPP[MY*MW]=0
+  MAPP[MY*MW+MW-1]=0
+ NEXT
+ GCNT=0
+ FOR I=0 TO 399
+  IF MAPP[I]!=0 THEN GCNT=GCNT+1
+ NEXT
+UNTIL GCNT>45
+GOSUB @CONNECT
+GCNT=0
+FOR I=0 TO 399
+ IF MAPP[I]!=0 THEN GCNT=GCNT+1
+NEXT
+IF GCNT<60 AND MRTY<40 THEN GOTO @MAPGEN2
+RETURN
+' keep only the tiles reachable from one random floor tile
+@CONNECT
+FOR I=0 TO 399
+ TMPP[I]=0
+NEXT
+CI=-1
+FOR CTRY=1 TO 300
+ CT=RND(400)
+ IF MAPP[CT]!=0 THEN
+  CI=CT
+  BREAK
+ ENDIF
+NEXT
+IF CI<0 THEN RETURN
+CSP=0
+FSTK[0]=CI
+TMPP[CI]=1
+CSP=1
+WHILE CSP>0
+ DEC CSP
+ CC=FSTK[CSP]
+ TMPP[CC]=2
+ CXX=CC MOD MW
+ CYY=FLOOR(CC/MW)
+ IF CXX>0 THEN
+  CN2=CC-1
+  IF MAPP[CN2]!=0 AND TMPP[CN2]==0 AND CSP<399 THEN
+   FSTK[CSP]=CN2
+   TMPP[CN2]=1
+   INC CSP
+  ENDIF
+ ENDIF
+ IF CXX<MW-1 THEN
+  CN2=CC+1
+  IF MAPP[CN2]!=0 AND TMPP[CN2]==0 AND CSP<399 THEN
+   FSTK[CSP]=CN2
+   TMPP[CN2]=1
+   INC CSP
+  ENDIF
+ ENDIF
+ IF CYY>0 THEN
+  CN2=CC-MW
+  IF MAPP[CN2]!=0 AND TMPP[CN2]==0 AND CSP<399 THEN
+   FSTK[CSP]=CN2
+   TMPP[CN2]=1
+   INC CSP
+  ENDIF
+ ENDIF
+ IF CYY<MH-1 THEN
+  CN2=CC+MW
+  IF MAPP[CN2]!=0 AND TMPP[CN2]==0 AND CSP<399 THEN
+   FSTK[CSP]=CN2
+   TMPP[CN2]=1
+   INC CSP
+  ENDIF
+ ENDIF
+WEND
+FOR I=0 TO 399
+ IF TMPP[I]!=2 THEN
+  MAPP[I]=0
+ ELSE
+  MAPP[I]=1
+  IF RND(7)==0 THEN MAPP[I]=2
+  IF RND(23)==0 THEN MAPP[I]=3
+ ENDIF
+NEXT
+RETURN
+'==========================================================
+'  DRAW THE LEVEL INTO GRP1
+'==========================================================
+@ZONECOL
+ZI=0
+IF LV>8 THEN ZI=1
+IF LV>16 THEN ZI=2
+IF LV>23 THEN ZI=3
+IF ZI==0 THEN
+ ZB=RGB(24,28,44)
+ ZE=RGB(40,52,80)
+ ZL=RGB(62,82,120)
+ ZA=RGB(70,216,255)
+ELSEIF ZI==1 THEN
+ ZB=RGB(18,40,46)
+ ZE=RGB(30,68,74)
+ ZL=RGB(50,106,112)
+ ZA=RGB(99,230,176)
+ELSEIF ZI==2 THEN
+ ZB=RGB(26,24,40)
+ ZE=RGB(46,42,70)
+ ZL=RGB(72,66,106)
+ ZA=RGB(176,124,255)
+ELSE
+ ZB=RGB(34,22,26)
+ ZE=RGB(60,38,44)
+ ZL=RGB(94,60,68)
+ ZA=RGB(255,154,60)
+ENDIF
+RETURN
+@DRAWLEVEL
+GOSUB @ZONECOL
+GTARGET 1
+GCLS RGB(4,5,10)
+FOR SI=1 TO 600
+ GPSET RND(WW),RND(WH),RGB(46+RND(40),56+RND(44),84+RND(60))
+NEXT
+FOR LY=0 TO MH-1
+ FOR LX=0 TO MW-1
+  LT=MAPP[LY*MW+LX]
+  IF LT!=0 THEN
+   X0=LX*TW
+   Y0=LY*TH
+   GFILL X0,Y0,X0+TW-1,Y0+TH-1,ZB
+   GBOX X0,Y0,X0+TW-1,Y0+TH-1,ZE
+   IF LT==1 THEN
+    GFILL X0+2,Y0+2,X0+TW-3,Y0+3,ZL
+    GPSET X0+3,Y0+TH-4,ZE
+    GPSET X0+TW-4,Y0+TH-4,ZE
+   ELSEIF LT==2 THEN
+    GFILL X0+2,Y0+2,X0+TW-3,Y0+4,ZL
+    GFILL X0+3,Y0+5,X0+TW-4,Y0+5,RGB(44,96,64))
+   ELSE
+    GLINE X0+2,Y0+2,X0+TW-3,Y0+TH-3,ZE
+    GLINE X0+TW-3,Y0+2,X0+2,Y0+TH-3,ZE
+    GPSET X0+TW-4,Y0+TH-4,ZA
+   ENDIF
+  ENDIF
+ NEXT
+NEXT
+RETURN
+'==========================================================
+'  PLACE PLAYER, GATE, ENEMIES, ITEMS
+'==========================================================
+@PLACE
+GOSUB @HIDEPOOL
+FOR I=0 TO 47
+ EHP[I]=0
+NEXT
+FOR I=0 TO 71
+ BLF[I]=0
+NEXT
+FOR I=0 TO 23
+ IFL[I]=0
+NEXT
+FOR I=0 TO 15
+ EFT[I]=0
+NEXT
+NP=0
+FOR I=0 TO 399
+ IF MAPP[I]!=0 AND NP<400 THEN
+  FSTK[NP]=I
+  INC NP
+ ENDIF
+NEXT
+IF NP<4 THEN
+ MAPP[5*MW+5]=1
+ FSTK[0]=5*MW+5
+ NP=1
+ENDIF
+PI=RND(NP)
+PX#=(FSTK[PI] MOD MW)*TW+16
+PY#=FLOOR(FSTK[PI]/MW)*TH+12
+BEST#=-1.0
+BI=0
+FOR J=0 TO NP-1
+ TX#=(FSTK[J] MOD MW)*TW+16
+ TY#=FLOOR(FSTK[J]/MW)*TH+12
+ DD#=(TX#-PX#)*(TX#-PX#)+(TY#-PY#)*(TY#-PY#)
+ IF DD#>BEST# THEN
+  BEST#=DD#
+  BI=J
+ ENDIF
+NEXT
+GTX#=(FSTK[BI] MOD MW)*TW+16
+GTY#=FLOOR(FSTK[BI]/MW)*TH+12
+'----- enemies -----
+IF BOSS==1 THEN
+ BSX#=0
+ BSY#=0
+ BSN=0
+ FOR J=0 TO NP-1
+  BSX#=BSX#+(FSTK[J] MOD MW)*TW+16
+  BSY#=BSY#+FLOOR(FSTK[J]/MW)*TH+12
+  INC BSN
+ NEXT
+ BHX#=BSX#/BSN
+ BHY#=BSY#/BSN
+ IF ENFREE(BHX#,BHY#)==0 THEN
+  BHX#=GTX#
+  BHY#=GTY#
+ ENDIF
+ BHP=12+FLOOR(LV/2)
+ BETM=60
+ BAN=0
+ BOSS=1
+ELSE
+ NEN=2+LV
+ IF NEN>9 THEN NEN=9
+ FOR J=0 TO NEN-1
+  ET=RND(5)
+  IF ET==2 AND LV<3 THEN ET=0
+  IF ET==3 AND LV<2 THEN ET=0
+  IF ET==4 AND LV<5 THEN ET=1
+  FOR K=1 TO 60
+   PI=RND(NP)
+   TX#=(FSTK[PI] MOD MW)*TW+16
+   TY#=FLOOR(FSTK[PI]/MW)*TH+12
+   IF DIST(TX#,TY#,PX#,PY#)>110 THEN
+    BREAK
+   ENDIF
+  NEXT
+  EX#[J]=TX#
+  EY#[J]=TY#
+  EVX#[J]=0
+  EVY#[J]=0
+  ETP[J]=ET
+  ETM[J]=RND(60)
+  EAN[J]=0
+  EDR[J]=RND(2)
+  IF ET==1 THEN
+   EHP[J]=3
+  ELSEIF ET==2 THEN
+   EHP[J]=5
+  ELSEIF ET==4 THEN
+   EHP[J]=2
+  ELSE
+   EHP[J]=2
+  ENDIF
+ NEXT
+ENDIF
+'----- items -----
+NIT=1+RND(2)
+IF PHP<PHM THEN INC NIT
+FOR J=0 TO NIT-1
+ IT=RND(6)
+ IF IT==2 AND RND(3)!=0 THEN IT=0
+ FOR K=1 TO 60
+  PI=RND(NP)
+  TX#=(FSTK[PI] MOD MW)*TW+16
+  TY#=FLOOR(FSTK[PI]/MW)*TH+12
+  IF DIST(TX#,TY#,PX#,PY#)>70 THEN
+   BREAK
+  ENDIF
+ NEXT
+ IX#[J]=TX#
+ IY#[J]=TY#
+ ITP[J]=IT
+ IFL[J]=1
+NEXT
+RETURN
+@HIDEPOOL
+FOR HK=1 TO 190
+ SPOFS HK,-200,-200,0
+NEXT
+RETURN
+'==========================================================
+'  ENEMY UPDATE
+'==========================================================
+@UPDENEMIES
+FOR I=0 TO 47
+ IF EHP[I]>0 THEN
+  IF ETP[I]==0 THEN
+   GOSUB @AI_DRONE
+  ELSEIF ETP[I]==1 THEN
+   GOSUB @AI_TURRET
+  ELSEIF ETP[I]==2 THEN
+   GOSUB @AI_GOLEM
+  ELSEIF ETP[I]==3 THEN
+   GOSUB @AI_SNAKE
+  ELSE
+   GOSUB @AI_SCAV
+  ENDIF
+  INC EAN[I]
+  IF DIST(EX#[I],EY#[I],PX#,PY#)<13 THEN
+   GOSUB @HURT
+  ENDIF
+ ENDIF
+NEXT
+RETURN
+@EMOVE
+ANX#=EX#[I]+EVX#[I]
+ANY#=EY#[I]+EVY#[I]
+IF ENFREE(ANX#,EY#[I]) THEN
+ EX#[I]=ANX#
+ELSE
+ EVX#[I]=-EVX#[I]*0.4
+ENDIF
+IF ENFREE(EX#[I],ANY#) THEN
+ EY#[I]=ANY#
+ELSE
+ EVY#[I]=-EVY#[I]*0.4
+ENDIF
+RETURN
+@AI_DRONE
+ADX#=PX#-EX#[I]
+ADY#=PY#-EY#[I]
+AD#=SQR(ADX#*ADX#+ADY#*ADY#)
+IF AD#>2 THEN
+ EVX#[I]=EVX#[I]+(ADX#/AD#)*0.06
+ EVY#[I]=EVY#[I]+(ADY#/AD#)*0.06
+ENDIF
+EVX#[I]=EVX#[I]*0.97+0.03*SIN((EAN[I]+I*17)/22)
+EVY#[I]=EVY#[I]*0.97+0.03*COS((EAN[I]+I*31)/19)
+IF EVX#[I]>1.6 THEN EVX#[I]=1.6
+IF EVX#[I]<-1.6 THEN EVX#[I]=-1.6
+IF EVY#[I]>1.6 THEN EVY#[I]=1.6
+IF EVY#[I]<-1.6 THEN EVY#[I]=-1.6
+GOSUB @EMOVE
+RETURN
+@AI_TURRET
+IF ETM[I]>0 THEN DEC ETM[I]
+IF DIST(EX#[I],EY#[I],PX#,PY#)<155 THEN
+ IF ETM[I]<=0 THEN
+  ETM[I]=85
+  GOSUB @ESHOOT
+ ENDIF
+ENDIF
+RETURN
+@AI_GOLEM
+GDX#=PX#-EX#[I]
+GDY#=PY#-EY#[I]
+GD#=SQR(GDX#*GDX#+GDY#*GDY#)
+IF GD#>22 THEN
+ EVX#[I]=GDX#/GD#*0.72
+ EVY#[I]=GDY#/GD#*0.72
+ELSE
+ EVX#[I]=0
+ EVY#[I]=0
+ENDIF
+GOSUB @EMOVE
+RETURN
+@AI_SNAKE
+IF ABS(EY#[I]-PY#)<26 AND ABS(EX#[I]-PX#)<150 THEN
+ SDX#=PX#-EX#[I]
+ IF SDX#>0 THEN
+  EVX#[I]=2.0
+ ELSE
+  EVX#[I]=-2.0
+ ENDIF
+ELSE
+ IF EVX#[I]==0 THEN EVX#[I]=0.9
+ENDIF
+EVY#[I]=0
+GOSUB @EMOVE
+RETURN
+@AI_SCAV
+IF DIST(EX#[I],EY#[I],PX#,PY#)<95 THEN
+ SDX#=EX#[I]-PX#
+ SDY#=EY#[I]-PY#
+ SD#=SQR(SDX#*SDX#+SDY#*SDY#)
+ IF SD#<2 THEN SD#=2
+ EVX#[I]=SDX#/SD#*1.5
+ EVY#[I]=SDY#/SD#*1.5
+ELSE
+ IF ETM[I]<=0 THEN
+  ETM[I]=70
+  EVX#[I]=(RND(3)-1)*0.7
+  EVY#[I]=(RND(3)-1)*0.7
+ ELSE
+  DEC ETM[I]
+ ENDIF
+ENDIF
+GOSUB @EMOVE
+RETURN
+@ESHOOT
+SBI=-1
+FOR QI=0 TO 71
+ IF BLF[QI]==0 THEN
+  SBI=QI
+  BREAK
+ ENDIF
+NEXT
+IF SBI<0 THEN RETURN
+QDX#=PX#-EX#[I]
+QDY#=PY#-EY#[I]
+QD#=SQR(QDX#*QDX#+QDY#*QDY#)
+IF QD#<2 THEN QD#=2
+BLF[SBI]=130
+BTP[SBI]=1
+BX#[SBI]=EX#[I]
+BY#[SBI]=EY#[I]
+BVX#[SBI]=QDX#/QD#*3.1
+BVY#[SBI]=QDY#/QD#*3.1
+BEEP 8,150,45
+RETURN
+'==========================================================
+'  BULLETS
+'==========================================================
+@UPBULLETS
+FOR I=0 TO 71
+ IF BLF[I]>0 THEN
+  DEC BLF[I]
+  BX#[I]=BX#[I]+BVX#[I]
+  BY#[I]=BY#[I]+BVY#[I]
+  IF BLF[I]<=0 THEN
+   BLF[I]=0
+  ELSEIF ENFREE(BX#[I],BY#[I])==0 THEN
+   BLF[I]=0
+   SPX#=BX#[I]
+   SPY#=BY#[I]
+   GOSUB @SPAWNHE
+  ELSEIF BTP[I]==0 THEN
+   FOR J=0 TO 47
+    IF BLF[I]>0 AND EHP[J]>0 THEN
+     IF DIST(BX#[I],BY#[I],EX#[J],EY#[J])<11 THEN
+      DEC EHP[J]
+      BLF[I]=0
+      BEEP 7,700,55
+      SPX#=EX#[J]
+      SPY#=EY#[J]
+      GOSUB @SPAWNHE
+      IF EHP[J]<=0 THEN
+       SC=SC+10
+       HUDD=1
+       BEEP 9,,65
+      ENDIF
+     ENDIF
+    ENDIF
+   NEXT
+   IF BLF[I]>0 AND BOSS==1 AND BHP>0 THEN
+    IF DIST(BX#[I],BY#[I],BHX#,BHY#)<22 THEN
+     DEC BHP
+     BLF[I]=0
+     SC=SC+5
+     HUDD=1
+     BEEP 7,450,65
+     SPX#=BX#[I]
+     SPY#=BY#[I]
+     GOSUB @SPAWNHE
+     IF BHP<=0 THEN
+      SC=SC+200
+      HUDD=1
+      MTMP$="THE GUARDIAN IS DESTROYED"
+      GOSUB @SETMSG
+      BEEP 12,,90
+     ENDIF
+    ENDIF
+   ENDIF
+  ELSE
+   IF DIST(BX#[I],BY#[I],PX#,PY#)<10 THEN
+    BLF[I]=0
+    GOSUB @HURT
+   ENDIF
+  ENDIF
+ ENDIF
+NEXT
+RETURN
+@SPAWNHE
+FOR EI=0 TO 15
+ IF EFT[EI]<=0 THEN
+  EFX#[EI]=SPX#
+  EFY#[EI]=SPY#
+  EFT[EI]=12
+  BREAK
+ ENDIF
+NEXT
+RETURN
+@FXUPD
+FOR I=0 TO 15
+ IF EFT[I]>0 THEN DEC EFT[I]
+NEXT
+RETURN
+'==========================================================
+'  BOSS
+'==========================================================
+@UPDBOSST
+IF BOSS!=1 OR BHP<=0 THEN RETURN
+INC BAN
+BDX#=PX#-BHX#
+BDY#=PY#-BHY#
+BD#=SQR(BDX#*BDX#+BDY#*BDY#)
+IF BD#<2 THEN BD#=2
+IF BD#>52 THEN
+ BHX#=BHX#+BDX#/BD#*0.5
+ BHY#=BHY#+BDY#/BD#*0.5
+ENDIF
+IF ENFREE(BHX#,BHY#)==0 THEN
+ BHX#=BHX#-BDX#/BD#*2.5
+ BHY#=BHY#-BDY#/BD#*2.5
+ENDIF
+DEC BETM
+IF BETM<=0 THEN
+ BETM=85
+ GOSUB @BOSSSHOT
+ENDIF
+IF DIST(BHX#,BHY#,PX#,PY#)<26 THEN
+ GOSUB @HURT
+ENDIF
+RETURN
+@BOSSSHOT
+FOR R=0 TO 7
+ SBI=-1
+ FOR QI=0 TO 71
+  IF BLF[QI]==0 THEN
+   SBI=QI
+   BREAK
+  ENDIF
+ NEXT
+ IF SBI<0 THEN RETURN
+ BA#=R*0.7854
+ BLF[SBI]=150
+ BTP[SBI]=1
+ BX#[SBI]=BHX#
+ BY#[SBI]=BHY#
+ BVX#[SBI]=COS(BA#)*2.7
+ BVY#[SBI]=SIN(BA#)*2.7
+NEXT
+BEEP 11,,55
+RETURN
+'==========================================================
+'  ITEMS
+'==========================================================
+@UPDITEMS
+FOR I=0 TO 23
+ IF IFL[I]>0 THEN
+  IF DIST(IX#[I],IY#[I],PX#,PY#)<14 THEN
+   IFL[I]=0
+   GOSUB @GETITEM
+  ENDIF
+ ENDIF
+NEXT
+RETURN
+@GETITEM
+GIT=ITP[I]
+IF GIT==0 THEN
+ IF PHP<PHM THEN
+  INC PHP
+  MTMP$="+1 HEALTH"
+ ELSE
+  SC=SC+5
+  MTMP$="+5 SCORE"
+ ENDIF
+ BEEP 2,600,70
+ELSEIF GIT==1 THEN
+ SC=SC+5
+ MTMP$="+5 SCORE"
+ BEEP 2,900,70
+ELSEIF GIT==2 THEN
+ INC PHM
+ INC PHP
+ MTMP$="+1 MAXIMUM HEALTH"
+ BEEP 1,,80
+ELSEIF GIT==3 THEN
+ SC=SC+25
+ MTMP$="+25 SCORE"
+ BEEP 3,700,70
+ELSEIF GIT==4 THEN
+ FOR QI=0 TO 399
+  SEEN[QI]=1
+ NEXT
+ MTMP$="MAP DATA ACQUIRED"
+ BEEP 44,,80
+ELSE
+ MTMP$="NOTEBOOK PAGE COLLECTED"
+ BEEP 45,,80
+ENDIF
+IF NINV<24 THEN
+ INV$[NINV]=ITM$[GIT]
+ INC NINV
+ENDIF
+HUDD=1
+GOSUB @SETMSG
+RETURN
+'==========================================================
+'  GATE / HURT / SEEN MAP / CAMERA
+'==========================================================
+@UPDGATE
+IF DIST(PX#,PY#,GTX#,GTY#)<26 THEN
+ IF MSGT==0 THEN
+  IF BOSS==1 AND BHP>0 THEN
+   MTMP$="THE GUARDIAN BLOCKS THE GATE"
+  ELSE
+   MTMP$="PRESS A TO JUMP"
+  ENDIF
+  GOSUB @SETMSG
+ ENDIF
+ENDIF
+RETURN
+@HURT
+IF PINV>0 THEN RETURN
+DEC PHP
+PINV=50
+BEEP 5,,90
+HUDD=1
+IF PHP<=0 THEN
+ PHP=0
+ ST=4
+ CLS
+ GOSUB @HIDEPOOL
+ GOSUB @DEADTXT
+ENDIF
+RETURN
+@MARKSEEN
+PTX=FLOOR(PX#/TW)
+PTY=FLOOR(PY#/TH)
+FOR YY=PTY-2 TO PTY+2
+ FOR XX=PTX-2 TO PTX+2
+  IF XX>=0 AND XX<MW AND YY>=0 AND YY<MH THEN
+   SEEN[YY*MW+XX]=1
+  ENDIF
+ NEXT
+NEXT
+RETURN
+@CAMERA
+CX#=PX#-SCW/2
+CY#=PY#-SCH/2
+IF CX#<0 THEN CX#=0
+IF CY#<0 THEN CY#=0
+IF CX#>WW-SCW THEN CX#=WW-SCW
+IF CY#>WH-SCH THEN CY#=WH-SCH
+RETURN
+'==========================================================
+'  DRAW A SPRITE
+'  in: DI sprite id, DW definition, DX,DY position,
+'      DZ depth, DATT attribute bits
+'==========================================================
+@SPUT
+SKEY=DW+DATT*100
+IF SDEF[DI]!=SKEY THEN
+ SPSET DI,DAX[DW],DAY[DW],DAW[DW],DAH[DW],DATT,1
+ SPPAGE DI,2
+ SDEF[DI]=SKEY
+ENDIF
+SPOFS DI,DX,DY,DZ
+RETURN
+'==========================================================
+'  DRAW FRAME
+'==========================================================
+@DRAW
+GOSUB @CAMERA
+SPOFS 0,-CX#,-CY#,4095
+DI=1
+DPD=PDEF()
+DATT=0
+IF PFX==2 THEN DATT=#A_REVH
+DW=DPD
+DX=PX#-CX#-DAW[DW]/2
+DY=PY#-CY#-DAH[DW]/2
+DZ=0
+GOSUB @SPUT
+'----- enemies -----
+FOR I=0 TO 47
+ IF EHP[I]>0 THEN
+  DATT=0
+  IF ETP[I]==0 THEN
+   DW=6+FLOOR((EAN[I] MOD 20)/10)
+   IF EVX#[I]>0 THEN DATT=#A_REVH
+  ELSEIF ETP[I]==1 THEN
+   DW=8
+   IF DIST(EX#[I],EY#[I],PX#,PY#)<155 THEN DW=9
+  ELSEIF ETP[I]==2 THEN
+   DW=10+FLOOR((EAN[I] MOD 24)/12)
+   IF PX#<EX#[I] THEN DATT=#A_REVH
+  ELSEIF ETP[I]==3 THEN
+   DW=12+FLOOR((EAN[I] MOD 16)/8)
+   IF EVX#[I]>0 THEN DATT=#A_REVH
+  ELSE
+   DW=14+FLOOR((EAN[I] MOD 20)/10)
+   IF EVX#[I]<0 THEN DATT=#A_REVH
+  ENDIF
+  DI=8+I
+  DX=EX#[I]-CX#-DAW[DW]/2
+  DY=EY#[I]-CY#-DAH[DW]/2
+  DZ=0
+  GOSUB @SPUT
+ ENDIF
+NEXT
+'----- bullets -----
+FOR I=0 TO 71
+ IF BLF[I]>0 THEN
+  IF BTP[I]==0 THEN
+   DW=18
+  ELSE
+   DW=19
+  ENDIF
+  DI=56+I
+  DX=BX#[I]-CX#-DAW[DW]/2
+  DY=BY#[I]-CY#-DAH[DW]/2
+  DZ=0
+  DATT=0
+  GOSUB @SPUT
+ ENDIF
+NEXT
+'----- items -----
+FOR I=0 TO 23
+ IF IFL[I]>0 THEN
+  DW=22+ITP[I]
+  DI=128+I
+  DX=IX#[I]-CX#-DAW[DW]/2
+  DY=IY#[I]-CY#-DAH[DW]/2+2*SIN((TICK+I*20)/14)
+  DZ=0
+  DATT=0
+  GOSUB @SPUT
+ ENDIF
+NEXT
+'----- effects -----
+FOR I=0 TO 15
+ IF EFT[I]>0 THEN
+  DW=20+FLOOR((EFT[I] MOD 12)/6)
+  DI=156+I
+  DX=EFX#[I]-CX#-DAW[DW]/2
+  DY=EFY#[I]-CY#-DAH[DW]/2
+  DZ=0
+  DATT=0
+  GOSUB @SPUT
+ ENDIF
+NEXT
+'----- boss -----
+IF BOSS==1 AND BHP>0 THEN
+ DW=16+FLOOR((BAN MOD 30)/15)
+ DI=152
+ DX=BHX#-CX#-DAW[DW]/2
+ DY=BHY#-CY#-DAH[DW]/2
+ DZ=0
+ DATT=0
+ GOSUB @SPUT
+ENDIF
+'----- hyperspace gate -----
+DW=28
+DI=153
+DX=GTX#-CX#-DAW[28]/2
+DY=GTY#-CY#-DAH[28]/2
+DZ=0
+DATT=0
+GOSUB @SPUT
+BGT=(BGT+1) MOD 64
+SPSCALE 153,1.0+0.05*SIN(BGT*0.0982),1.0+0.05*SIN(BGT*0.0982)
+RETURN
+'==========================================================
+'  HUD
+'==========================================================
+@HUD
+HUDD=0
+HH$=""
+FOR HK=1 TO PHM
+ IF HK<=PHP THEN
+  HH$=HH$+"#"
+ ELSE
+  HH$=HH$+"-"
+ ENDIF
+NEXT
+LOCATE 0,0
+PRINT LEFT$("HP "+HH$+"  LV "+STR$(LV)+"  SC "+STR$(SC)+SP40$,38);
+LOCATE 0,1
+PRINT LEFT$(MSG$+SP40$,38);
+RETURN
+'==========================================================
+'  PAUSE
+'==========================================================
+@FPAUSE
+IF (BTN AND (MYY OR MBB))!=0 THEN
+ ST=0
+ CLS
+ HUDD=1
+ RETURN
+ENDIF
+IF (BTN AND MLL)!=0 THEN
+ ST=2
+ MAPD=0
+ CLS
+ RETURN
+ENDIF
+IF (BTN AND MRR)!=0 THEN
+ ST=3
+ CLS
+ GOSUB @INVTXT
+ENDIF
+RETURN
+@PAUSETXT
+LOCATE 0,1
+PRINT "        PAUSED"
+LOCATE 0,3
+PRINT "  LEVEL   ";LV
+PRINT "  HEALTH  ";PHP;" / ";PHM
+PRINT "  SCORE   ";SC
+PRINT "  ITEMS   ";NINV
+LOCATE 0,9
+PRINT "  B / Y  RESUME"
+PRINT "  L      MAP"
+PRINT "  R      INVENTORY"
+RETURN
+'==========================================================
+'  MAP SCREEN
+'==========================================================
+@FMAP
+IF MAPD==0 THEN
+ GTARGET 3
+ GCLS RGB(6,8,14)
+ MCELL=11
+ MOX=80
+ MOY=16
+ FOR MY=0 TO MH-1
+  FOR MX=0 TO MW-1
+   IF SEEN[MY*MW+MX]!=0 THEN
+    IF MAPP[MY*MW+MX]!=0 THEN
+     GFILL MOX+MX*MCELL,MOY+MY*MCELL,MOX+MX*MCELL+MCELL-3,MOY+MY*MCELL+MCELL-3,RGB(74,124,184)
+    ELSE
+     GFILL MOX+MX*MCELL,MOY+MY*MCELL,MOX+MX*MCELL+MCELL-3,MOY+MY*MCELL+MCELL-3,RGB(20,26,40)
+    ENDIF
+   ENDIF
+  NEXT
+ NEXT
+ GFILL MOX+FLOOR(GTX#/TW)*MCELL-1,MOY+FLOOR(GTY#/TH)*MCELL-1,MOX+FLOOR(GTX#/TW)*MCELL+MCELL-2,MOY+FLOOR(GTY#/TH)*MCELL+MCELL-2,RGB(255,214,90)
+ SPSET 154,0,0,MW*MCELL,224,0,1
+ SPPAGE 154,3
+ SPOFS 154,MOX,MOY,0
+ MAPD=1
+ENDIF
+DI=155
+DW=29
+DX=MOX+FLOOR(PX#/TW)*MCELL+1
+DY=MOY+FLOOR(PY#/TH)*MCELL+1
+DZ=0
+DATT=0
+GOSUB @SPUT
+IF (BTN AND (MLL OR MBB))!=0 THEN
+ SPOFS 154,-200,-200,0
+ SPOFS 155,-200,-200,0
+ ST=0
+ MAPD=0
+ CLS
+ HUDD=1
+ENDIF
+RETURN
+'==========================================================
+'  INVENTORY SCREEN
+'==========================================================
+@FINV
+IF (BTN AND (MRR OR MBB))!=0 THEN
+ ST=0
+ CLS
+ HUDD=1
+ENDIF
+RETURN
+@INVTXT
+LOCATE 0,0
+PRINT "  INVENTORY"
+LOCATE 0,2
+IF NINV==0 THEN
+ PRINT "  (EMPTY)"
+ENDIF
+FOR HK=0 TO NINV-1
+ IF HK<11 THEN
+  LOCATE 0,2+HK
+  PRINT LEFT$("  "+INV$[HK]+SP40$,38)
+ ENDIF
+NEXT
+IF NINV>11 THEN
+ LOCATE 0,13
+ PRINT "  ...AND MORE"
+ENDIF
+LOCATE 0,14
+PRINT "  B / R  CLOSE";
+RETURN
+'==========================================================
+'  DEATH SCREEN
+'==========================================================
+@FDEAD
+IF (BTN AND MAA)!=0 THEN
+ PHP=PHM
+ PINV=90
+ ST=0
+ CLS
+ HUDD=1
+ GOSUB @HIDEPOOL
+ENDIF
+RETURN
+@DEADTXT
+LOCATE 0,4
+PRINT "        YOU DIED"
+LOCATE 0,6
+PRINT "  THE WAYPOINT NETWORK PULLS"
+PRINT "  YOU BACK TO THE LAST GATE..."
+LOCATE 0,10
+PRINT "  LEVEL ";LV
+PRINT "  SCORE ";SC
+LOCATE 0,13
+PRINT "  PRESS A TO CONTINUE";
+RETURN
+'==========================================================
+'  ENDING
+'==========================================================
+@FWIN
+IF (BTN AND MAA)!=0 THEN
+ GOTO @TITLE
+ENDIF
+RETURN
+@WINTXT
+LOCATE 0,1
+PRINT "  HYPERSPACE NETWORK DESTROYED"
+LOCATE 0,3
+PRINT "  THE FOUR GUARDIANS ARE GONE."
+PRINT "  THE WAYPOINTS FALL SILENT, AND"
+PRINT "  YOUR SHIP DRIFTS HOME ON THE"
+PRINT "  LAST OF ITS FUEL."
+LOCATE 0,8
+PRINT "  FINAL SCORE  ";SC
+LOCATE 0,10
+PRINT "  THANK YOU FOR PLAYING"
+LOCATE 0,11
+PRINT "  BLIND JUMP - EVAN BOWMAN"
+PRINT "  SMILEBASIC 4 PORT V1.0"
+LOCATE 0,13
+PRINT "  PRESS A";
+RETURN
+'==========================================================
+'  FUNCTIONS
+'==========================================================
+DEF TOK$(S$,N)
+ VAR I,W,ST,CNT,CH$
+ CNT=0
+ W=0
+ ST=0
+ FOR I=0 TO LEN(S$)
+  CH$=MID$(S$,I,1)
+  IF CH$==" " OR CH$=="" THEN
+   IF W==1 THEN
+    INC CNT
+    IF CNT==N THEN
+     RETURN MID$(S$,ST,I-ST)
+    ENDIF
+    W=0
+   ENDIF
+   ST=I+1
+  ELSE
+   IF W==0 THEN
+    W=1
+    ST=I
+   ENDIF
+  ENDIF
+ NEXT
+ RETURN ""
+END
+DEF HEXV(S$)
+ VAR I,V,R,CH$
+ R=0
+ FOR I=0 TO LEN(S$)-1
+  CH$=MID$(S$,I,1)
+  V=INSTR("0123456789ABCDEF",CH$)
+  IF V<0 THEN
+   V=INSTR("0123456789abcdef",CH$)
+  ENDIF
+  IF V>=0 THEN
+   R=R*16+V
+  ENDIF
+ NEXT
+ RETURN R
+END
+DEF FINDSPR(N$)
+ VAR I
+ FOR I=0 TO NSPR-1
+  IF TBN$[I]==N$ THEN
+   RETURN I
+  ENDIF
+ NEXT
+ RETURN -1
+END
+DEF DIST(X1,Y1,X2,Y2)
+ VAR DX,DY
+ DX=X1-X2
+ DY=Y1-Y2
+ RETURN SQR(DX*DX+DY*DY)
+END
+DEF ENFREE(X,Y)
+ VAR TX,TY
+ IF X<0 OR Y<0 OR X>=WW OR Y>=WH THEN
+  RETURN 0
+ ENDIF
+ TX=FLOOR(X/TW)
+ TY=FLOOR(Y/TH)
+ IF TX<0 OR TX>=MW OR TY<0 OR TY>=MH THEN
+  RETURN 0
+ ENDIF
+ IF MAPP[TY*MW+TX]!=0 THEN
+  RETURN 1
+ ENDIF
+ RETURN 0
+END
+DEF BOXOK(X,Y)
+ VAR HW,HH
+ HW=6
+ HH=9
+ IF ENFREE(X-HW,Y-HH)==0 THEN
+  RETURN 0
+ ENDIF
+ IF ENFREE(X+HW,Y-HH)==0 THEN
+  RETURN 0
+ ENDIF
+ IF ENFREE(X-HW,Y+HH)==0 THEN
+  RETURN 0
+ ENDIF
+ IF ENFREE(X+HW,Y+HH)==0 THEN
+  RETURN 0
+ ENDIF
+ IF ENFREE(X,Y-HH)==0 THEN
+  RETURN 0
+ ENDIF
+ IF ENFREE(X,Y+HH)==0 THEN
+  RETURN 0
+ ENDIF
+ IF ENFREE(X-HW,Y)==0 THEN
+  RETURN 0
+ ENDIF
+ IF ENFREE(X+HW,Y)==0 THEN
+  RETURN 0
+ ENDIF
+ RETURN 1
+END
+DEF ISBOSS(L)
+ IF L==8 THEN
+  RETURN 1
+ ENDIF
+ IF L==16 THEN
+  RETURN 1
+ ENDIF
+ IF L==23 THEN
+  RETURN 1
+ ENDIF
+ IF L==29 THEN
+  RETURN 1
+ ENDIF
+ RETURN 0
+END
+DEF PDEF()
+ VAR R
+ R=0
+ IF PAN>0 THEN
+  IF (PAN MOD 16)<8 THEN
+   R=0
+  ELSE
+   R=1
+  ENDIF
+ ENDIF
+ IF PFX==0 THEN
+  RETURN 0+R
+ ELSEIF PFX==1 THEN
+  RETURN 2+R
+ ENDIF
+ RETURN 4+R
+END
+'==========================================================
+'  DATA TABLES  ( never reached by execution )
+'==========================================================
+@PALDEF
+DATA "05070c","0d1220","182030","26314f","3d4e78","6f8fc4","cfe4ff","ff5a5a"
+DATA "ffd76a","63e6b0","46d8ff","ff9a3c","b07cff","8a5a34","f0c9a0","33192b"
+@SPRTAB
+DATA "PD1",16,20
+DATA "PD2",16,20
+DATA "PU1",16,20
+DATA "PU2",16,20
+DATA "PS1",16,20
+DATA "PS2",16,20
+DATA "DR1",12,12
+DATA "DR2",12,12
+DATA "TU1",16,16
+DATA "TU2",16,16
+DATA "GO1",20,20
+DATA "GO2",20,20
+DATA "SN1",16,12
+DATA "SN2",16,12
+DATA "SC1",14,16
+DATA "SC2",14,16
+DATA "BS1",32,32
+DATA "BS2",32,32
+DATA "PB",4,4
+DATA "EB",6,6
+DATA "HX1",16,16
+DATA "HX2",16,16
+DATA "IH",10,10
+DATA "IC",10,10
+DATA "IE",10,10
+DATA "IK",10,10
+DATA "IM",10,10
+DATA "IB",10,10
+DATA "GT",24,24
+DATA "PIX",4,4

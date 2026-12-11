@@ -1,0 +1,38 @@
+BLIND JUMP - SMILEBASIC 4 PORT - INSTALL SHEET
+==============================================
+All files: 7-bit ASCII, LF endings, no tabs, no trailing spaces.
+
+STEP 1  open one project in SmileBASIC 4 (e.g. BLINDJUMP)
+STEP 2  type  MAIN.PRG   into SLOT 0   ->  SAVE "MAIN",0
+STEP 3  type  ASSETS.TXT into SLOT 1   ->  SAVE "ASSETS",1
+        (SAVE writes the slot as TXT:ASSETS; slot 1 is only a carrier)
+STEP 4  select SLOT 0 and RUN
+
+check:  FILES "TXT:"    should list MAIN and ASSETS
+        the title screen prints "TXT:ASSETS NOT FOUND" if step 3 was missed
+        (the game still runs, with placeholder art)
+
+FILE FACTS
+----------
+MAIN.PRG      1819 lines   32 KB   max line 142 chars
+  sha256 8d8119fbb36e5efb5ac3e52598f0b646c2cc66f660b93d84099ce2228d1d578b
+ASSETS.TXT     528 lines   10 KB   max line  63 chars
+  sha256 4b5e25fb15fdf9fa7e0ee3331e82bd864ca1524e5a889169ff0d2f06c40c20b3
+
+ASSETS.TXT LINE TYPES (for your parser / verification)
+  #...             comment, ignored by the game
+  PAL n rrggbb     16 palette entries
+  SPR NAME W H     followed by exactly H rows of W characters
+                   '.' = transparent, 0-9 / A-F = palette index
+  MML NAME <mml>   8 music tracks (TITLE Z1 Z2 Z3 Z4 BOSS WIN DIE)
+
+CONTROLS
+  DPAD move | B/X shoot | A talk or dodge | L map | R inventory | Y pause
+
+TROUBLESHOOTING
+  "Subscript out of range" on boot -> ASSETS.TXT was typed into a slot but
+     never SAVEd as TXT, and a stray program is being read. Re-do step 3.
+  No music -> the MML lines were mistyped; music is optional.
+  Sprites are plain rectangles -> TXT:ASSETS missing (see above).
+
+Original game (C) 2019 Evan Bowman, MIT licence - see LICENSE.txt
