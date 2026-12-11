@@ -11,49 +11,13 @@
   <img src="imgs_for_readme/s7.png"/>
 </p>
 
-
-# Blind Jump (portable)
-
-[Français](README_french.md#blind-jump-portable)
-
-You should find this readme mosty up-to-date, but as the game is under active development, everything is subject to change, and sometimes edits to the readme lag significantly behind changes to the game itself.
-
-<b>Game Preview GIF</b>
-
-
-<img src="imgs_for_readme/header.gif"/>
-
-## Contents
-<!--ts-->
-   * [Contents](#contents)
-   * [Introduction](#introduction)
-   * [Gameplay](#gameplay)
-      * [Controls](#controls)
-      * [Multiplayer](#multiplayer)
-      * [Secrets](#secrets)
-   * [Implementation](#implementation)
-   * [Building](#building)
-   * [Contributing](#contributing)
-      * [Music](#music)
-   * [Localization](#localization)
-   * [Security](#security)
-   * [Downloads](#downloads)
-   * [Feedback](#feedback)
-   * [Licence](#licence)
-   * [LISP](#lisp)
-      * [Macros](#macros)
-      * [Library](#library)
-      * [API](#api)
-      * [Example](#example)
-<!--te-->
-
 ## Introduction
 
 <p align="center">
   <img src="imgs_for_readme/s8.png"/>
 </p>
 
-Blind Jump is a simple action/adventure game, featuring procedurally generated level maps, collectible items, fluid animation, and meticulously designed color palettes. Evan Bowman started the project in late 2015 while in college, and resumed work on the code after a several year long hiatus, during which he was teaching himself oil painting. Originally developed for macOS, the game was rebuilt from scratch during the 2020 pandemic, with a new custom engine. Blind Jump now compiles for various other platforms, including Linux, Windows, Nintendo Gameboy Advance, and Sony PlayStation Portable.
+Blind Jump is a simple action/adventure game, featuring procedurally generated level maps, collectible items, fluid animation, and meticulously designed color palettes. Evan Bowman started the project in late 2015 while in college, and resumed work on the code after a several year long hiatus, during which he was teaching himself oil painting. Originally developed for macOS, the game was rebuilt from scratch during the 2020 pandemic, with a new custom engine. Blind Jump now compiles for various other platforms, including Linux, Windows, Nintendo Gameboy Advance, and Sony PlayStation Portable. This repo is a BASIC language port targeting SmileBasic4 on the Nintendo Switch.
 
 <p align="center">
   <img src="imgs_for_readme/s1.png"/>
@@ -75,13 +39,11 @@ Blind Jump is a simple action/adventure game, featuring procedurally generated l
   <img src="imgs_for_readme/s4.png"/>
 </p>
 
-[Contents↑](#contents)
-
 ## Gameplay
 
 ### Controls
 
-Use the directional buttons or the analog stick to move, the B/X button to shoot, and the A/O button to interact with things and to select items and options in the game's menus. If you hold the B button while walking, you will shoot repeatedly, and also the player will strafe. Tap A while walking to dodge.
+Use the directional buttons or the analog stick to move, the B button to shoot, and the A button to interact with things and to select items and options in the game's menus. If you hold the B button while walking, you will shoot repeatedly, and also the player will strafe. Tap A while walking to dodge.
 
 Hold the right shoulder button, or the left shoulder button, to open up a quick item selector menu, or a minimap, respectively.
 
@@ -96,8 +58,7 @@ To access all for your items, press select. Press start for more options.
 
 <img src="imgs_for_readme/multiplayer_connect.gif"/>
 
-The GBA edition of the game supports multiplayer over the gameboy advance's serial port. While certainly incomplete, you should find the multiplayer mode to be more-or-less playable. The PSP edition does not support multiplayer at this time.
-To enable, press the start button on both devices, and then select the "Connect Peer" option within twenty seconds. You need to be on the very first level to connect a peer, otherwise the option will be grayed-out. If running on an actual GAMBOY ADVANCE, you may need to select "Connect Peer" on the device plugged into the gray end of the link cable first, followed by the device connected to the smaller purple end of the link cable. This is a known issue, and I am still working on resolving this, at time of writing.
+Switch multiplayer in SmileBasic4 will likely be limited to Split-Screen as there is no networking within SmileBasic4 apps without using an exploit.
 
 ### Secrets
 
@@ -113,83 +74,37 @@ Open the pause screen, and press the left bumper repeatedly, and a menu option f
 
 <img src="imgs_for_readme/console.gif"/>
 
-#### UART Interface
-
-In addition to providing an on-screen script console, the Blind Jump GBA edition also supports a scripting interface via UART. To connect your personal computer to the Gameboy Advance's serial port, you will need to splice an RS232 cable into a Gameboy Advance link cable, such that:
-```
-SO  --------> 5 RxD
-SI  <-------- 4 TxD
-GND <-------> 1 GND
-```
-
-Connect the two devices, set your PC's baud rate the standard 9600 Hz, and turn on the gameboy advance. If you've never used a UART console, try picocom, which is known to work.
-
-
-[Contents↑](#contents)
-
 ## Implementation
 
-This repository contains a substantial re-write of the original BlindJump code. In the current iteration, the core parts of the code have no external dependencies, and target a [theoretically] platform-neutral hardware abstraction layer. This embedded version of BlindJump runs on Gameboy Advance, PSP, and has partial support for Desktop OSs via SFML. When porting the game to a new platform, one only needs to re-implement the Platform class in source/platform/.
+This repository contains a substantial re-write of the original BlindJump code. In the current iteration, the core parts of the code have no external dependencies, and target a [theoretically] platform-neutral hardware abstraction layer. The forked-from version of BlindJump runs on Gameboy Advance, PSP, and has partial support for Desktop OSs via SFML. When porting the game to a new platform, one only needs to re-implement the Platform class in source/platform/.
 
 The game is written almost entirely in C++, along with a small amount of C, a custom dialect of LISP, as well as a teeny bit of ARM assembly.
 
-[Contents↑](#contents)
+This is a BASIC language port of Blind Jump for SmileBasic4 on Nintendo Switch.
 
 ## Building
 
-The project should be pretty easy to compile, but if you have trouble, please try using the attached docker container before emailing me with operating system questions.
-```
-docker pull ubuntu:18.04
-sudo docker build -t blind_jump_build .
-sudo docker run -it blind_jump_build
-make
-```
-
-NOTE: you can also get a containerized build environment from the link below, although you'll have to remember to run `git pull` when entering the container, because I built the container with a frozen version of the repository. If this is inconvenient for you, feel free to build the container yourself using the steps above.
-
-https://hub.docker.com/r/evanbowman/blind_jump_build
-
-[Contents↑](#contents)
+SmileBasic4 on Nintendo Switch doesn't require pre-compiling the source code, it runs and compiles BASIC language code in real-time. Just run the game project.
 
 ## Contributing
-
+~from the forked-repo~
 The best way to help this project along, would be to download and play the game. All suggestions for improvements are welcome.
 
 ### Music
 
-Because adding new music to the GBA version of the game is tedious/complicated, we should take a moment to describe the methodology for formatting and compiling sound files. The Gameboy Advance hardware more-or-less requires digital audio data to be formatted as 8-bit signed wav files. To add new sound files to the project, the data will need to be converted to headerless 8-bit signed PCM, at 16kHz. Then, the data will need to be converted to an ASM file, and compiled into the project. Evan Bowman hacked together a tool for this, available here: https://github.com/evanbowman/raw_to_asm. The raw_to_asm tool should be run from the BlindJump project root. The music/sound file should be exported to the required raw format, with a .raw extension, and placed in the sounds/ directory. Then, you should run raw_to_asm, with the name of the sound file, minus the .raw extension (`raw_to_asm music`, where music.raw exists in sounds). The program will write header and source files containing an assembler representation of the music data to the source/data/ directory. You will need to add the new source file to CMakeLists.txt, and add some new declarations for the sound or music data to gba_platform.cpp. Also, remember that GBA cartridges should be no larger than 32mb
-
-[Contents↑](#contents)
+The original music has been preserved and is credit to the Authors as the original Blind Jump forked-from repo.
 
 ## Localization
 
-The BlindJump text engine supports localized character sets via utf-8 encoding; however, the game does not include every possible utf-8 codepoint in its character map (see the charset image in images/). BlindJump currently supports alpha-numeric glyphs for English, a few hundred glyphs for Chinese words, some extended glyphs for Italian and French, Cyrillic characters for Russian, and a minimal Japanese Katakana charset (including accent marks). To add a new language to the game, you would need make a couple of changes:
-1) Create a new file, <language_name>.txt, in the strings/ directory. For the sake of simplicity, you may want to just make a copy of one of the existing files in the strings/ folder.
-2) Define a translation, by translating each string in the newly created file to the desired language. Make sure you test the translation thoroughly by actually playing the game, to verify that you are not accidentally using strings that are too long, which may cause graphical glitches. Remember that the Gameboy Advance can display 30 characters horizontally, so for any strings that the game's UI does not reflow onto the next line, your translated text may be either truncated, or in some cases, the game will write an error to the logs indicating that the program was unable to display the excessively long text, and halt execution (freeze).
-3) Next, find the definition of the `languages` list variable in scripts/init.lisp, and add a symbol corresponding to the name of the newly added language file (minus the .txt extension, see init.lisp for examples).
-4) Lastly, you will need to explicitly link your strings file to the build system in CMakeLists.txt. Because the Gameboy Advance version of the game does not run in hosted environments, there is no filesystem, so the build system needs to know about your file, in order to copy its contents into the ROM.
-
-Currently, Blind Jump includes built-in support for the following languages:
-* English
-* Chinese
-* Russian
-* Italian
-* French
-* German
-
-[Contents↑](#contents)
+Multi-language support should still be in tact.
 
 ## Security
 
-I periodically submit all of this project's source code to the Coverity static analyzer, which checks for buffer overruns, memory corruption, etc. Currently, BlindJump is 100% defect free. Let's keep it that way.
-
-[Contents↑](#contents)
+This is a vibe coded ai port of Blind Jump portable to Nintendo Switch's SmileBasic4.
 
 ## Downloads
 
-See the [releases section](https://github.com/evanbowman/blind-jump-portable/releases) of this github remote repo, where you may download the Gameboy Advance ROM directly (files with a .gba extension), and play the game with a flash cartridge (e.g. Everdrive). You could also use an emulator, although I personally prefer to play gameboy advance games on the actual device. You will find ROMs attached to each release, going all the way back to 2019, so you could also download earlier ROMs to see how the project changed as new code was introduced. I used the Linux/Windows/Mac versions of the game during development, but the desktop releases have fallen a bit out of date and may no longer work. I have not put much effort into maintaining the Desktop PC build targets, as gba emulators exist for so many different platforms, making the GBA rom very portable on its own.
-
-[Contents↑](#contents)
+If allowed I will upload to the SmileBasic4 server's with EvanBowman and all credited, then share the public download key code, so anyone can get it with a simple ascii string and wifi on their switch, provided they have SmileBasic4.
 
 ## Feedback
 
@@ -543,8 +458,6 @@ Compiles a lisp function to bytecode, and returns the new function. Bytecode fun
 `(disassemble <lambda>)`
 Disassemble a bytecode function, allowing you to inspect the bytecode. By default, writes the output to UART, you you will not see anything if you run this function in the on-screen script console.
 
-[Contents↑](#contents)
-
 ### API
 
 #### make-enemy
@@ -600,9 +513,6 @@ Return a list of all enemies in the game.
 (map kill (enemies)) ;; kill all enemies
 (map get-pos (enemies)) ;; get positions for all enemies
 ```
-
-[Contents↑](#contents)
-
 
 ### Example
 Here's a concise little implemenation of merge sort, using the language features described above.
