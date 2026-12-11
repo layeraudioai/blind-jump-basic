@@ -1,3 +1,11 @@
+original authors:
+@evanbowman
+evanbowmanEvan Bowman
+@mnktuk
+mnktuk
+@Mte90
+Mte90Daniele Scasciafratte
+
 <a href="https://scan.coverity.com/projects/evanbowman-blind-jump-portable">
   <img alt="Coverity Scan Build Status"
        src="https://scan.coverity.com/projects/21790/badge.svg"/>
@@ -109,8 +117,6 @@ If allowed I will upload to the SmileBasic4 server's with EvanBowman and all cre
 ## Feedback
 
 Have an opinion about the game, or suggestions for improvements? I encourage you to create an issue, or to leave a comment over [here](https://evanbowman.itch.io/blindjump).
-
-[Contents↑](#contents)
 
 ## Licence
 
